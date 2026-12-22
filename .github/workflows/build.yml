@@ -1,35 +1,23 @@
-name: AION KAELTRI Launcher Build
-
+name: Build AION KAELTRI Launcher
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 jobs:
   build:
     runs-on: windows-latest
-
     steps:
-      - name: Download source
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: launcher/package-lock.json
-
-      - name: Install dependencies
-        working-directory: launcher
-        run: npm install
-
-      - name: Build Windows Launcher
-        working-directory: launcher
-        run: npm run dist
-
-      - name: Upload EXE
-        uses: actions/upload-artifact@v4
+          dotnet-version: '8.0.x'
+      - name: Test
+        run: dotnet run --project tests/AionKaeltri.SelfTest -c Release
+      - name: Launcher
+        run: dotnet publish src/AionKaeltri.Launcher -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+      - name: Publisher
+        run: dotnet publish src/AionKaeltri.Publisher -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out
+      - uses: actions/upload-artifact@v4
         with:
-          name: AION-KAELTRI-LAUNCHER
-          path: launcher/dist/*.exe
+          name: AionKaeltri-Launcher
+          path: out/*.exe
