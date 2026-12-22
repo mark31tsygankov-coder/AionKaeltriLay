@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>AionKaeltriLauncher</AssemblyName>
+    <RootNamespace>AionKaeltri.Launcher</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Адрес API сервера лаунчера (папка с launcher.php и news.php). Меняется при сборке: -p:ApiBaseUrl=https://... -->
+    <ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://aionkaeltri.rf.gd/launcher/api/</ApiBaseUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="ApiBaseUrl" Value="$(ApiBaseUrl)" />
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\background.jpg" />
+    <Resource Include="Assets\app.ico" />
+    <ProjectReference Include="..\AionKaeltri.Core\AionKaeltri.Core.csproj" />
+  </ItemGroup>
+</Project>

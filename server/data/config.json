@@ -1,0 +1,10 @@
+{
+  "clientVersion": "",
+  "mandatory": false,
+  "game": { "ip": "127.0.0.1", "port": 2106, "args": "-cc:7 -ingameshop -noweb -nowebshop" },
+  "links": { "site": "https://aionkaeltri.rf.gd", "discord": "" },
+  "launcher": { "version": "", "url": "", "sha256": "", "mandatory": false },
+  "directX": { "url": "", "sha256": "" },
+  "configIni": {},
+  "changelog": []
+}
