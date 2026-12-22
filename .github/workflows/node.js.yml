@@ -1,0 +1,33 @@
+name: Build AION KAELTRI Launcher
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: "Self-test (ядро: загрузка, докачка, SHA-256, ремонт)"
+        run: dotnet run --project tests/AionKaeltri.SelfTest -c Release
+      - name: "Publish launcher (один EXE, .NET внутри)"
+        run: >
+          dotnet publish src/AionKaeltri.Launcher -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:ApiBaseUrl=${{ vars.API_BASE_URL || 'https://aionkaeltri.rf.gd/launcher/api/' }}
+          -o out/launcher
+      - name: "Publish Publisher (генератор manifest.json)"
+        run: dotnet publish src/AionKaeltri.Publisher -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out/publisher
+      - name: "SHA-256 лаунчера"
+        shell: pwsh
+        run: (Get-FileHash out/launcher/AionKaeltriLauncher.exe -Algorithm SHA256).Hash.ToLower() | Tee-Object out/launcher/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AionKaeltri-Launcher
+          path: |
+            out/launcher/AionKaeltriLauncher.exe
+            out/launcher/sha256.txt
+            out/publisher/AionKaeltriPublisher.exe
