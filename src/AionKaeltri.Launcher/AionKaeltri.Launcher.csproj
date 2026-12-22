@@ -18,6 +18,8 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="ApiBaseUrl" Value="$(ApiBaseUrl)" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\background.jpg" />
     <Resource Include="Assets\app.ico" />
