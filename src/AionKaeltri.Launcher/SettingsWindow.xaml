@@ -39,12 +39,19 @@
         <TextBlock x:Name="SpeedLabel" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource GoldBrush}" Margin="0,18,0,6" TextWrapping="Wrap"/>
         <TextBox x:Name="SpeedBox" Style="{StaticResource AkTextBox}" Width="140" HorizontalAlignment="Left" LostFocus="Speed_LostFocus"/>
 
+        <Grid Margin="0,18,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="NetText" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <Button x:Name="NetBtn" Grid.Column="1" Style="{StaticResource GhostButton}" Height="34" Click="Net_Click"/>
+        </Grid>
+
         <UniformGrid Columns="3" Margin="0,24,0,0">
             <Button x:Name="VerifyBtn" Style="{StaticResource GhostButton}" Height="38" Margin="0,0,6,0" Click="Verify_Click" FontSize="11"/>
             <Button x:Name="CleanBtn" Style="{StaticResource GhostButton}" Height="38" Margin="3,0,3,0" Click="Clean_Click" FontSize="11"/>
             <Button x:Name="OpenBtn" Style="{StaticResource GhostButton}" Height="38" Margin="6,0,0,0" Click="Open_Click" FontSize="11"/>
         </UniformGrid>
-        <TextBlock x:Name="InfoText" Margin="0,12,0,0" FontSize="12" Foreground="{StaticResource GoldBrush}" MinHeight="16"/>
+        <Button x:Name="ReportBtn" Style="{StaticResource GhostButton}" Height="34" Margin="0,8,0,0" Click="Report_Click"/>
+        <TextBlock TextWrapping="Wrap" x:Name="InfoText" Margin="0,12,0,0" FontSize="12" Foreground="{StaticResource GoldBrush}" MinHeight="16"/>
         <Button x:Name="CloseBtn" Style="{StaticResource GoldButton}" Height="40" Width="150" HorizontalAlignment="Right" Margin="0,10,0,0" Click="Close_Click"/>
     </StackPanel>
 </Window>

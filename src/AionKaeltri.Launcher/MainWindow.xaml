@@ -18,17 +18,28 @@
     </Window.Triggers>
 
     <Border BorderBrush="{StaticResource GoldBorderBrush}" BorderThickness="1">
-        <Grid x:Name="RootGrid">
-            <Image Source="Assets/background.jpg" Stretch="UniformToFill"/>
+        <Grid x:Name="RootGrid" ClipToBounds="True">
+            <Image x:Name="BgImage" Source="Assets/background.jpg" Stretch="UniformToFill"/>
             <Rectangle>
                 <Rectangle.Fill>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#40090909" Offset="0"/>
-                        <GradientStop Color="#00090909" Offset="0.3"/>
-                        <GradientStop Color="#E6090909" Offset="1"/>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#C0090909" Offset="0"/>
+                        <GradientStop Color="#00090909" Offset="0.42"/>
                     </LinearGradientBrush>
                 </Rectangle.Fill>
             </Rectangle>
+            <Rectangle>
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#80090909" Offset="0"/>
+                        <GradientStop Color="#00090909" Offset="0.2"/>
+                        <GradientStop Color="#00090909" Offset="0.6"/>
+                        <GradientStop Color="#F2090909" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <Canvas x:Name="Embers" IsHitTestVisible="False"/>
 
             <Grid>
                 <Grid.RowDefinitions>
@@ -42,6 +53,7 @@
                     <TextBlock x:Name="VersionText" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"
                                Foreground="{StaticResource WhiteDimBrush}"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="NewsToggle" Style="{StaticResource LinkButton}" Click="NewsToggle_Click"/>
                         <Button x:Name="SiteLink" Style="{StaticResource LinkButton}" Click="SiteLink_Click"/>
                         <Button x:Name="DiscordLink" Style="{StaticResource LinkButton}" Click="DiscordLink_Click" Margin="0,0,10,0"/>
                         <Button Style="{StaticResource WinButton}" Click="Min_Click">
@@ -57,16 +69,16 @@
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="380"/>
+                        <ColumnDefinition Width="330"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel x:Name="HeroPanel" Grid.Column="0" VerticalAlignment="Center" Margin="64,0,0,30">
-                        <Image Source="Assets/logo.png" Height="150" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality">
+                    <StackPanel x:Name="HeroPanel" Grid.Column="0" VerticalAlignment="Center" Margin="44,0,0,30">
+                        <Image x:Name="LogoImage" Source="Assets/logo.png" Height="118" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality">
                             <Image.Effect>
                                 <DropShadowEffect Color="#D6A52A" BlurRadius="36" ShadowDepth="0" Opacity="0.55"/>
                             </Image.Effect>
                         </Image>
-                        <TextBlock Margin="0,18,0,0" FontFamily="{StaticResource TitleFont}" FontSize="52" FontWeight="Bold">
+                        <TextBlock Margin="0,18,0,0" FontFamily="{StaticResource TitleFont}" FontSize="40" FontWeight="Bold">
                             <Run Text="AION "/><Run Text="KAELTRI" Foreground="{StaticResource GoldBrush}"/>
                             <TextBlock.Effect>
                                 <DropShadowEffect Color="#D6A52A" BlurRadius="22" ShadowDepth="0" Opacity="0.35"/>
@@ -76,7 +88,7 @@
                         <TextBlock x:Name="SubtitleText" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource GoldBrush}"/>
                     </StackPanel>
 
-                    <Border x:Name="NewsPanelBorder" Grid.Column="1" Margin="0,8,32,8" Background="{StaticResource PanelBrush}"
+                    <Border x:Name="NewsPanelBorder" Grid.Column="1" Margin="0,8,24,8" Background="#99090909"
                             BorderBrush="{StaticResource GoldBorderBrush}" BorderThickness="1" CornerRadius="4">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -100,7 +112,7 @@
                 </Grid>
 
                 <!-- Нижняя панель -->
-                <Grid Grid.Row="2" Margin="64,0,32,28">
+                <Grid Grid.Row="2" Margin="44,0,24,24">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -125,14 +137,23 @@
                         </Grid>
                         <ProgressBar x:Name="Progress" Style="{StaticResource AkProgress}"/>
                         <TextBlock x:Name="DetailText" Margin="0,8,0,0" FontSize="12" Foreground="{StaticResource WhiteDimBrush}" TextTrimming="CharacterEllipsis" MinHeight="16"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="Ping_Click">
+                            <Ellipse x:Name="SiteDot" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SitePingText" FontSize="12" Margin="6,0,18,0"/>
+                            <Ellipse x:Name="GameDot" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="GamePingText" FontSize="12" Margin="6,0,0,0"/>
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button x:Name="PlayBtn" Style="{StaticResource GoldButton}" Width="240" Height="64" FontSize="24" Click="Play_Click"/>
                         <Button x:Name="InstallBtn" Style="{StaticResource GoldButton}" Width="240" Height="64" FontSize="22" Click="Install_Click" Visibility="Collapsed"/>
+                        <Button x:Name="SettingsBtn" Style="{StaticResource GhostButton}" Width="64" Height="64" Margin="10,0,0,0" Click="Settings_Click">
+                            <Path Width="26" Height="26" Stretch="Uniform" Fill="{StaticResource WhiteBrush}"
+                                  Data="F0 M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12 19.2,11.68 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4L10.08,2.4C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12 4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6L13.92,21.6C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94Z M12,15.6C10.02,15.6 8.4,13.98 8.4,12 8.4,10.02 10.02,8.4 12,8.4 13.98,8.4 15.6,10.02 15.6,12 15.6,13.98 13.98,15.6 12,15.6Z"/>
+                        </Button>
                         <StackPanel x:Name="SideButtons" Margin="14,0,0,0" VerticalAlignment="Bottom">
-                            <Button x:Name="UpdateBtn" Style="{StaticResource GhostButton}" Width="150" Height="30" Margin="0,0,0,4" Click="Update_Click"/>
-                            <Button x:Name="SettingsBtn" Style="{StaticResource GhostButton}" Width="150" Height="30" Click="Settings_Click"/>
+                            <Button x:Name="UpdateBtn" Style="{StaticResource GhostButton}" Width="120" Height="64" Click="Update_Click"/>
                         </StackPanel>
                         <Button x:Name="CancelBtn" Style="{StaticResource GhostButton}" Width="110" Height="30" Margin="14,0,0,0" VerticalAlignment="Bottom" Click="Cancel_Click" Visibility="Collapsed"/>
                     </StackPanel>

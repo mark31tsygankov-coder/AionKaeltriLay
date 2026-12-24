@@ -58,6 +58,8 @@ public sealed class FileDownloader
             throw new IOException("Сервер отклонил докачку (416), файл будет скачан заново");
         }
         resp.EnsureSuccessStatusCode();
+        if (resp.Content.Headers.ContentType?.MediaType == "text/html")
+            throw new IOException("Вместо файла пришла веб-страница. Проверьте доступ по ссылке или лимит скачиваний Google Drive.");
 
         FileMode mode;
         if (existing > 0 && resp.StatusCode == HttpStatusCode.PartialContent) mode = FileMode.Append;

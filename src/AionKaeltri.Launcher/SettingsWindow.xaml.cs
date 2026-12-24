@@ -10,13 +10,16 @@ public partial class SettingsWindow : Window
 {
     private readonly LauncherSettings _s;
     private readonly Func<bool> _isBusy;
+    private readonly bool _installed;
+    private readonly ServerConfig? _cfg;
     public bool VerifyRequested { get; private set; }
 
-    public SettingsWindow(LauncherSettings s, Func<bool> isBusy)
+    public SettingsWindow(LauncherSettings s, Func<bool> isBusy, bool installed, ServerConfig? cfg)
     {
         InitializeComponent();
-        _s = s; _isBusy = isBusy;
-        FolderBox.Text = s.InstallDir;
+        _s = s; _isBusy = isBusy; _installed = installed; _cfg = cfg;
+        FolderBox.Text = installed ? s.InstallDir : s.PendingInstallDir;
+        VerifyBtn.IsEnabled = CleanBtn.IsEnabled = OpenBtn.IsEnabled = installed;
         RuRadio.IsChecked = s.Language != "en"; EnRadio.IsChecked = s.Language == "en";
         AutoSwitch.IsChecked = s.AutoUpdate;
         SpeedBox.Text = (s.SpeedLimitKBps / 1024.0).ToString("0.##", CultureInfo.InvariantCulture);
@@ -31,6 +34,7 @@ public partial class SettingsWindow : Window
         SpeedLabel.Text = Loc.T("s_speed");
         VerifyBtn.Content = Loc.T("s_verify"); CleanBtn.Content = Loc.T("s_clean"); OpenBtn.Content = Loc.T("s_open");
         CloseBtn.Content = Loc.T("close");
+        ReportBtn.Content = Loc.T("s_report"); NetBtn.Content = Loc.T("s_net"); NetText.Text = "";
     }
 
     private void Window_MouseDown(object sender, MouseButtonEventArgs e) { if (e.ChangedButton == MouseButton.Left && e.OriginalSource is not System.Windows.Controls.TextBox) DragMove(); }
@@ -57,6 +61,10 @@ public partial class SettingsWindow : Window
         if (d.ShowDialog(this) != true) return;
         var chosen = Path.GetFullPath(d.FolderName);
         var dest = Directory.Exists(chosen) && Directory.EnumerateFileSystemEntries(chosen).Any() ? Path.Combine(chosen, "AION KAELTRI") : chosen;
+        if (!_installed)   // игра ещё не установлена: только запоминаем, куда ставить
+        {
+            _s.PendingInstallDir = dest; _s.Save(); FolderBox.Text = dest; return;
+        }
         if (string.Equals(dest, _s.InstallDir, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
@@ -88,6 +96,30 @@ public partial class SettingsWindow : Window
         }
         catch { }
         InfoText.Text = Loc.T("s_cleaned", Loc.Bytes(freed));
+    }
+
+    private async void Net_Click(object sender, RoutedEventArgs e)
+    {
+        NetBtn.IsEnabled = false; NetText.Text = Loc.T("connecting");
+        try
+        {
+            string F(int? ms) => ms is null ? Loc.T("no_link") : $"{ms} {Loc.T("ms")}";
+            var site = await ConnectionCheck.PingAsync(BuildInfo.SiteHost, 443);
+            var game = _cfg == null ? null : await ConnectionCheck.PingAsync(_cfg.Game.Ip, _cfg.Game.Port);
+            NetText.Text = $"{Loc.T("ping_site")}: {F(site)}\n{Loc.T("ping_game")}: {F(game)}";
+        }
+        catch (Exception ex) { NetText.Text = ex.Message; }
+        finally { NetBtn.IsEnabled = true; }
+    }
+
+    private void Report_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = Diagnostics.CreateReport(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            InfoText.Text = Loc.T("s_report_done", Path.GetFileName(path));
+        }
+        catch (Exception ex) { InfoText.Text = ex.Message; }
     }
 
     private void Open_Click(object sender, RoutedEventArgs e)

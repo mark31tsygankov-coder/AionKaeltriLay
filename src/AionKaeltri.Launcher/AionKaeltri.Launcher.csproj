@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
@@ -14,10 +15,14 @@
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Адрес API сервера лаунчера (папка с launcher.php и news.php). Меняется при сборке: -p:ApiBaseUrl=https://... -->
-    <ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://aionkaeltri.rf.gd/launcher/api/</ApiBaseUrl>
+    <ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://aionkaeltri.ru/launcher-api/</ApiBaseUrl>
+    <NewsUrl Condition="'$(NewsUrl)' == ''">https://aionkaeltri.ru/launcher-api/news.php</NewsUrl>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="ApiBaseUrl" Value="$(ApiBaseUrl)" />
+    <AssemblyMetadata Include="NewsUrl" Value="$(NewsUrl)" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
     <Using Include="System.Net.Http" />
     <Resource Include="Assets\logo.png" />

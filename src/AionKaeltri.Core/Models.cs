@@ -69,6 +69,12 @@ public sealed class ServerConfig
     public GameInfo Game { get; set; } = new();
     public string ManifestUrl { get; set; } = "";
     public string FilesBaseUrl { get; set; } = "";
+    /// <summary>Режим «один ZIP по ссылке» (например, Google Drive). Если задан, манифест не нужен.</summary>
+    public string ArchiveUrl { get; set; } = "";
+    public string ArchiveSha256 { get; set; } = "";
+    public long ArchiveSize { get; set; }
+    /// <summary>Старт сервера (ISO 8601). До него кнопка «Играть» показывает обратный отсчёт.</summary>
+    public string LaunchAt { get; set; } = "";
     public LauncherUpdateInfo Launcher { get; set; } = new();
     public LinksInfo Links { get; set; } = new();
     /// <summary>Необязательные правки config.ini: секция -> ключ -> значение.</summary>

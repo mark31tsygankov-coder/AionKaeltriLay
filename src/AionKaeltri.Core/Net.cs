@@ -24,6 +24,19 @@ public static class Net
 
     public static async Task<string> GetStringAsync(string url, CancellationToken ct, int timeoutSec = 20)
     {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return await GetOnceAsync(url, ct, timeoutSec); }
+            catch (Exception ex) when (attempt < 3 && !ct.IsCancellationRequested
+                && (ex is OperationCanceledException || ex is HttpRequestException { StatusCode: null } || ex is HttpRequestException { StatusCode: >= System.Net.HttpStatusCode.InternalServerError }))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(attempt), ct);
+            }
+        }
+    }
+
+    private static async Task<string> GetOnceAsync(string url, CancellationToken ct, int timeoutSec)
+    {
         PathSafety.EnsureSecureUrl(url);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));

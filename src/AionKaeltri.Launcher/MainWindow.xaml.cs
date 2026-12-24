@@ -27,8 +27,113 @@ public partial class MainWindow : Window
         Loc.Language = _s.Language;
         VersionText.Text = $"AION KAELTRI LAUNCHER  v{BuildInfo.Current.ToString(3)}";
         ApplyLoc();
-        Loaded += async (_, _) => await OnLoadedAsync();
+        Loaded += async (_, _) =>
+        {
+            InitTray();
+            InitAnimations();
+            _clock.Tick += (_, _) => UpdatePlayButton();
+            _clock.Start();
+            _ = LoadNewsAsync();   // новости не зависят от сервера обновлений
+            _pingTimer.Tick += async (_, _) => await UpdatePingAsync();
+            _pingTimer.Start();
+            _ = UpdatePingAsync();
+            await OnLoadedAsync();
+        };
         Closing += (_, _) => _cts?.Cancel();
+    }
+
+    // ------------------------------------------------------------ отсчёт до старта
+    private readonly System.Windows.Threading.DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
+    private static readonly DateTimeOffset DefaultLaunch = new(2027, 1, 10, 13, 45, 0, TimeSpan.FromHours(3));
+
+    private TimeSpan UntilLaunch()
+    {
+        var at = DateTimeOffset.TryParse(_cfg?.LaunchAt, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var v) ? v : DefaultLaunch;
+        return at - DateTimeOffset.Now;
+    }
+
+    private void UpdatePlayButton()
+    {
+        var left = UntilLaunch();
+        if (left > TimeSpan.Zero)
+        {
+            PlayBtn.FontSize = 16; PlayBtn.IsEnabled = false;
+            PlayBtn.Content = Loc.T("until_start") + "\n" + (left.Days > 0 ? $"{left.Days} {Loc.T("d")} " : "") + left.ToString(@"hh\:mm\:ss");
+        }
+        else
+        {
+            PlayBtn.FontSize = 24; PlayBtn.IsEnabled = !_busy && !_playing;
+            PlayBtn.Content = Loc.T(_playing ? "playing" : "play");
+        }
+    }
+
+    // ------------------------------------------------------------ трей и уведомления
+    private System.Windows.Forms.NotifyIcon? _tray;
+
+    private void InitTray()
+    {
+        _tray = new System.Windows.Forms.NotifyIcon { Text = "AION KAELTRI", Visible = true };
+        var exe = Environment.ProcessPath;
+        _tray.Icon = (exe != null ? System.Drawing.Icon.ExtractAssociatedIcon(exe) : null) ?? System.Drawing.SystemIcons.Application;
+        _tray.MouseClick += (_, a) => { if (a.Button == System.Windows.Forms.MouseButtons.Left) Restore(); };
+        _tray.BalloonTipClicked += (_, _) => Restore();
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add(Loc.T("open"), null, (_, _) => Restore());
+        menu.Items.Add(Loc.T("close"), null, (_, _) => Close());
+        _tray.ContextMenuStrip = menu;
+        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
+        Closed += (_, _) => { _tray?.Dispose(); _tray = null; };
+    }
+
+    private void Restore() { Show(); WindowState = WindowState.Normal; Activate(); }
+
+    private void Notify(string text)
+    {
+        if (!IsActive) _tray?.ShowBalloonTip(5000, "AION KAELTRI", text, System.Windows.Forms.ToolTipIcon.Info);
+    }
+
+    private async Task InstallArchiveAsync(string dir, CancellationToken ct)
+    {
+        var limiter = new SpeedLimiter { LimitBytesPerSec = () => (long)_s.SpeedLimitKBps * 1024 };
+        await ArchiveInstaller.InstallAsync(dir, _cfg!, limiter, new Progress<UpdateProgress>(OnProgress), ct);
+        new ClientUpdater(dir).SaveInstalledVersion(_cfg!.ClientVersion);
+    }
+
+    private bool _newsShown = true;
+
+    private void NewsToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _newsShown = !_newsShown;
+        SlideNews(_newsShown);
+        NewsToggle.Content = Loc.T(_newsShown ? "hide_news" : "show_news");
+    }
+
+    // ------------------------------------------------------------ соединение
+    private readonly System.Windows.Threading.DispatcherTimer _pingTimer = new() { Interval = TimeSpan.FromSeconds(20) };
+    private bool _pinging;
+
+    private async void Ping_Click(object sender, MouseButtonEventArgs e) => await UpdatePingAsync();
+
+    private async Task UpdatePingAsync()
+    {
+        if (_pinging) return;
+        _pinging = true;
+        try
+        {
+            var site = ConnectionCheck.PingAsync(BuildInfo.SiteHost, 443);
+            var game = _cfg == null ? Task.FromResult<int?>(null) : ConnectionCheck.PingAsync(_cfg.Game.Ip, _cfg.Game.Port);
+            ShowPing(SiteDot, SitePingText, "ping_site", await site);
+            ShowPing(GameDot, GamePingText, "ping_game", await game);
+        }
+        catch (Exception ex) { Log.Warn("Пинг: " + ex.Message); }
+        finally { _pinging = false; }
+    }
+
+    private static void ShowPing(System.Windows.Shapes.Ellipse dot, TextBlock text, string key, int? ms)
+    {
+        dot.Fill = ms is null ? Brushes.IndianRed : ms < 120 ? Brushes.LimeGreen : Brushes.Orange;
+        text.Text = Loc.T(key) + ": " + (ms is null ? Loc.T("no_link") : $"{ms} {Loc.T("ms")}");
     }
 
     // ------------------------------------------------------------ состояние / интерфейс
@@ -40,16 +145,19 @@ public partial class MainWindow : Window
         SubtitleText.Text = Loc.T("subtitle");
         SiteLink.Content = Loc.T("site"); DiscordLink.Content = Loc.T("discord");
         NewsTab.Content = Loc.T("news"); UpdatesTab.Content = Loc.T("updates");
-        PlayBtn.Content = _playing ? Loc.T("playing") : Loc.T("play");
-        UpdateBtn.Content = Loc.T("update"); SettingsBtn.Content = Loc.T("settings");
+        UpdatePlayButton();
+        NewsToggle.Content = Loc.T(_newsShown ? "hide_news" : "show_news");
+        UpdateBtn.Content = Loc.T("update"); 
         InstallBtn.Content = Loc.T("install"); CancelBtn.Content = Loc.T("cancel");
         BrowseBtn.Content = Loc.T("browse"); InstallDirLabel.Text = Loc.T("install_dir").ToUpperInvariant();
         if (_statusKey != "") StatusText.Text = _statusArg == "" ? Loc.T(_statusKey) : _statusKey + ": " + _statusArg;
         RenderUpdates(); RenderNews(_news);
+        SettingsBtn.ToolTip = Loc.T("s_title"); _ = UpdatePingAsync();
     }
 
     private void SetStatus(string key, string arg = "")
     {
+        if (_statusKey != key) FadeIn(StatusText, 0, 0, 0.35);
         _statusKey = key; _statusArg = arg;
         StatusText.Text = arg == "" ? Loc.T(key) : $"{Loc.T(key)}: {arg}";
     }
@@ -59,7 +167,7 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy, bool cancellable = true)
     {
         _busy = busy;
-        PlayBtn.IsEnabled = !busy && !_playing;
+        UpdatePlayButton();
         UpdateBtn.IsEnabled = !busy && !_playing;
         SettingsBtn.IsEnabled = !busy;
         InstallBtn.IsEnabled = !busy;
@@ -123,7 +231,8 @@ public partial class MainWindow : Window
                 ShowMode(true);
                 PathBox.Text = !string.IsNullOrWhiteSpace(_s.PendingInstallDir) ? _s.PendingInstallDir : DefaultInstallDir();
                 SetStatus("choose_folder"); SetProgress(0);
-                await RefreshInfoAsync(withNews: true);
+                if (await RefreshInfoAsync(withNews: false)) { SetStatus("choose_folder"); SetProgress(0); }
+                _ = UpdatePingAsync();
                 return;
             }
             ShowMode(false);
@@ -155,7 +264,7 @@ public partial class MainWindow : Window
             var (cfg, offline) = await _api.GetConfigAsync(_cts.Token);
             _cfg = cfg; _offline = offline;
             RenderUpdates();
-            if (withNews) _ = LoadNewsAsync();
+            if (withNews) { _ = LoadNewsAsync(); _ = UpdatePingAsync(); }
             return true;
         }
         catch (OperationCanceledException) { throw; }
@@ -193,6 +302,19 @@ public partial class MainWindow : Window
     {
         var ct = _cts!.Token;
         SetStatus("checking"); SetIndeterminate();
+        if (_cfg!.ArchiveUrl != "")
+        {
+            if (ClientUpdater.ReadInstalledVersion(InstallDir) != _cfg.ClientVersion)
+            {
+                if (!applyNow) { SetStatusRaw(Loc.T("update_found", 1, Loc.Bytes(_cfg.ArchiveSize))); SetProgress(0); return; }
+                await InstallArchiveAsync(InstallDir, ct);
+                Notify(Loc.T("downloaded"));
+            }
+            _plan = null;
+            GameLauncher.PatchConfigIni(InstallDir, _cfg);
+            SetStatus("up_to_date"); SetProgress(1); DetailText.Text = "";
+            return;
+        }
         _manifest = await _api.GetManifestAsync(_cfg!, ct, allowCache: false);
         var updater = NewUpdater(InstallDir);
         _plan = await updater.ScanAsync(_manifest, mode, ct);
@@ -213,6 +335,7 @@ public partial class MainWindow : Window
         GameLauncher.PatchConfigIni(InstallDir, _cfg!);
         updater.SaveInstalledVersion(_manifest.Version);
         _plan = null;
+        Notify(Loc.T("downloaded"));
         SetStatus("up_to_date"); SetProgress(1); DetailText.Text = "";
     }
 
@@ -244,7 +367,7 @@ public partial class MainWindow : Window
 
     private async void Play_Click(object sender, RoutedEventArgs e)
     {
-        if (_busy || _playing) return;
+        if (_busy || _playing || UntilLaunch() > TimeSpan.Zero) return;
         await RunOperationAsync(async () =>
         {
             if (GameLauncher.IsRunning(InstallDir)) { Dialogs.Info(this, Loc.T("play"), Loc.T("running_game")); return; }
@@ -260,7 +383,7 @@ public partial class MainWindow : Window
                 if (await SelfUpdater.TryUpdateAsync(_cfg, InstallDir, t => SetStatusRaw(t), _cts!.Token)) { Application.Current.Shutdown(); return; }
                 // «автоматическое обновление клиента перед запуском»
                 await CheckAndMaybeApplyAsync(_s.AutoUpdate || mandatory, ScanMode.Quick);
-                if (mandatory && _plan is { IsEmpty: false }) return;
+                if (mandatory && (_plan is { IsEmpty: false } || (_cfg.ArchiveUrl != "" && ClientUpdater.ReadInstalledVersion(InstallDir) != _cfg.ClientVersion))) return;
             }
 
             if (!DirectXCheck.IsInstalled())
@@ -289,16 +412,18 @@ public partial class MainWindow : Window
             await Task.Delay(2000);
         }
         _playing = false; PlayBtn.Content = Loc.T("play");
-        PlayBtn.IsEnabled = !_busy; UpdateBtn.IsEnabled = !_busy;
+        UpdatePlayButton(); UpdateBtn.IsEnabled = !_busy;
         SetStatus("up_to_date");
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var w = new SettingsWindow(_s, () => _busy) { Owner = this };
+        if (_installMode) { _s.PendingInstallDir = PathBox.Text.Trim(); _s.Save(); }
+        var w = new SettingsWindow(_s, () => _busy, !_installMode, _cfg) { Owner = this };
         w.ShowDialog();
         _s = LauncherSettings.Load();
         Loc.Language = _s.Language; ApplyLoc();
+        if (_installMode && _s.PendingInstallDir != "") PathBox.Text = _s.PendingInstallDir;
         if (w.VerifyRequested) _ = RunOperationAsync(async () =>
         {
             if (!await RefreshInfoAsync(false)) return;
@@ -340,11 +465,16 @@ public partial class MainWindow : Window
             if (!await RefreshInfoAsync(true)) return;
             if (_offline) { SetStatusRaw(Loc.T("offline")); throw new IOException(Loc.T("offline")); }
             var ct = _cts!.Token;
-            _manifest = await _api.GetManifestAsync(_cfg!, ct, allowCache: false);
-
             var updater = NewUpdater(dir);
-            var plan = await updater.ScanAsync(_manifest, ScanMode.Quick, ct);
-            await updater.ApplyAsync(plan, _cfg!, ct);
+            var version = _cfg!.ClientVersion;
+            if (_cfg.ArchiveUrl != "") await InstallArchiveAsync(dir, ct);
+            else
+            {
+                _manifest = await _api.GetManifestAsync(_cfg, ct, allowCache: false);
+                var plan = await updater.ScanAsync(_manifest, ScanMode.Quick, ct);
+                await updater.ApplyAsync(plan, _cfg, ct);
+                version = _manifest.Version;
+            }
 
             SetStatus("finishing"); SetIndeterminate();
             if (!DirectXCheck.IsInstalled())
@@ -353,7 +483,8 @@ public partial class MainWindow : Window
                 if (!ok) Dialogs.Info(this, Loc.T("error"), Loc.T("dx_missing"));
             }
             GameLauncher.PatchConfigIni(dir, _cfg!);
-            updater.SaveInstalledVersion(_manifest.Version);
+            updater.SaveInstalledVersion(version);
+            Notify(Loc.T("downloaded"));
 
             // копируем сам лаунчер в папку игры, создаём ярлыки и открываем установленный лаунчер
             var self = Environment.ProcessPath;
@@ -399,7 +530,7 @@ public partial class MainWindow : Window
 
     private async Task LoadNewsAsync()
     {
-        try { _news = await _api.GetNewsAsync(CancellationToken.None); RenderNews(_news); }
+        try { _news = await _api.GetNewsAsync(CancellationToken.None, BuildInfo.NewsUrl); RenderNews(_news); }
         catch (Exception ex) { Log.Warn("Новости: " + ex.Message); }
     }
 
@@ -416,7 +547,8 @@ public partial class MainWindow : Window
         {
             var card = BuildNewsCard(n);
             card.Opacity = 0;
-            card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(450)) { BeginTime = TimeSpan.FromMilliseconds(80 * i++) });
+            FadeIn(card, 30, 0.12 * i++, 0.5);
+            AddHoverLift(card);
             NewsList.Children.Add(card);
         }
     }

@@ -7,6 +7,14 @@ public static class Loc
     private static readonly Dictionary<string, (string ru, string en)> D = new()
     {
         ["subtitle"] = ("ВЕРСИЯ 2.7", "VERSION 2.7"),
+        ["ping_site"] = ("Сайт", "Website"), ["ping_game"] = ("Игровой сервер", "Game server"),
+        ["no_link"] = ("нет связи", "no connection"), ["ms"] = ("мс", "ms"),
+        ["s_net"] = ("ПРОВЕРИТЬ СВЯЗЬ", "TEST CONNECTION"),
+        ["until_start"] = ("ДО СТАРТА", "STARTS IN"), ["d"] = ("дн.", "d"), ["open"] = ("Открыть", "Open"),
+        ["downloaded"] = ("Загрузка завершена, клиент готов.", "Download complete, the client is ready."),
+        ["hide_news"] = ("СКРЫТЬ НОВОСТИ", "HIDE NEWS"), ["show_news"] = ("НОВОСТИ", "NEWS"),
+        ["s_report"] = ("СООБЩИТЬ О ПРОБЛЕМЕ", "REPORT A PROBLEM"),
+        ["s_report_done"] = ("На рабочем столе создан {0}. Отправьте его в поддержку.", "{0} was created on your desktop. Send it to support."),
         ["site"] = ("САЙТ", "WEBSITE"),
         ["discord"] = ("DISCORD", "DISCORD"),
         ["news"] = ("НОВОСТИ", "NEWS"),

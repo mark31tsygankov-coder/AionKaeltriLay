@@ -39,6 +39,13 @@ public sealed class ApiClient
 
     private static void Validate(ServerConfig cfg)
     {
+        if (!string.IsNullOrWhiteSpace(cfg.ArchiveUrl))
+        {
+            PathSafety.EnsureSecureUrl(cfg.ArchiveUrl);
+            if (cfg.ArchiveSha256.Length != 64 || cfg.ArchiveSize <= 0 || cfg.ClientVersion == "")
+                throw new InvalidDataException("Для архива нужны версия, размер и SHA-256");
+            return;
+        }
         if (string.IsNullOrWhiteSpace(cfg.ManifestUrl) || string.IsNullOrWhiteSpace(cfg.FilesBaseUrl))
             throw new InvalidDataException("В конфигурации сервера не указан manifestUrl/filesBaseUrl");
         PathSafety.EnsureSecureUrl(cfg.ManifestUrl);
@@ -63,11 +70,11 @@ public sealed class ApiClient
         }
     }
 
-    public async Task<List<NewsItem>> GetNewsAsync(CancellationToken ct)
+    public async Task<List<NewsItem>> GetNewsAsync(CancellationToken ct, string? newsUrl = null)
     {
         try
         {
-            var json = await Net.GetStringAsync(_base + "news.php", ct);
+            var json = await Net.GetStringAsync(string.IsNullOrWhiteSpace(newsUrl) ? _base + "news.php" : newsUrl, ct);
             var list = Json.Parse<List<NewsItem>>(json) ?? new();
             WriteCache("news.json", json);
             return list;
