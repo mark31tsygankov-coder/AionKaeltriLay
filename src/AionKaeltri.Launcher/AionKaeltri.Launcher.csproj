@@ -15,8 +15,8 @@
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Адрес API сервера лаунчера (папка с launcher.php и news.php). Меняется при сборке: -p:ApiBaseUrl=https://... -->
-    <ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://aionkaeltri.ru/launcher-api/</ApiBaseUrl>
-    <NewsUrl Condition="'$(NewsUrl)' == ''">https://aionkaeltri.ru/launcher-api/news.php</NewsUrl>
+    <ApiBaseUrl Condition="'$(ApiBaseUrl)' == ''">https://aionkaeltri.ru/api/</ApiBaseUrl>
+    <NewsUrl Condition="'$(NewsUrl)' == ''">https://aionkaeltri.ru/api/news.php</NewsUrl>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="ApiBaseUrl" Value="$(ApiBaseUrl)" />
